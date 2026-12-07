@@ -1,105 +1,2 @@
-import os,json,urllib.request
-U=os.environ['MAKEFUN_ENV_URL'];F='abcdefgh';X=[i%4*2+(i//4&1) for i in range(32)];Y=[i//4 for i in range(32)]
-I={(x,y):4*y+(x-(y&1))//2 for y in range(8) for x in range(8) if (x+y)%2==0};D=((1,1),(-1,1),(1,-1),(-1,-1));A=[]
-for i in range(32):A.append([(I.get((X[i]+dx,Y[i]+dy)),I.get((X[i]+2*dx,Y[i]+2*dy))) for dx,dy in D])
-T={};N=0;LIMIT=20000
-class Stop(Exception):pass
-def req(p,d):
- r=urllib.request.Request(U+p,data=json.dumps(d).encode(),headers={'content-type':'application/json'});return json.load(urllib.request.urlopen(r))
-def sq(i):return F[X[i]]+str(Y[i]+1)
-def path(s):return [I[(F.index(s[i]),int(s[i+1])-1)] for i in range(0,len(s),2)]
-def crown(z,i):return z.upper() if z.islower() and Y[i]==(7 if z=='b' else 0) else z
-def capture(p):return len(p)>1 and abs(X[p[1]]-X[p[0]])==2
-def apply(b,p):
- b=list(b);z=b[p[0]];b[p[0]]='.'
- for a,c in zip(p,p[1:]):
-  if abs(X[c]-X[a])==2:b[I[((X[a]+X[c])//2,(Y[a]+Y[c])//2)]]='.'
- b[p[-1]]=crown(z,p[-1]);return ''.join(b)
-def jumps(b,i):
- z=b[i];k=z.isupper();q=z.lower()=='w';out=[]
- def go(b,a,c,seen):
-  ok=0
-  for j,(m,e) in enumerate(A[a]):
-   if not k and D[j][1]!=(-1 if q else 1):continue
-   if m is not None and e is not None and b[m]!='.' and b[m].lower()!=z.lower() and b[e]=='.' and m not in seen:
-    ok=1;nb=list(b);nb[a]=nb[m]='.';nb[e]=crown(z,e)
-    if not k and Y[e]==(0 if q else 7):out.append((c+[e],''.join(nb)))
-    else:go(''.join(nb),e,c+[e],seen|{m})
-  if not ok and len(c)>1:out.append((c,b))
- go(b,i,[i],set());return out
-def rank(m):
- p,b=m;return(-capture(p),-len(p),-b[p[-1]].isupper(),-abs(X[p[-1]]-3.5),sq(p[-1]),tuple(p))
-def moves(b,q):
- j=[];s=[];who='w' if q else 'b'
- for i,z in enumerate(b):
-  if z=='.' or z.lower()!=who:continue
-  j+=jumps(b,i)
-  if j:continue
-  for k,(e,_) in enumerate(A[i]):
-   if z.isupper() or D[k][1]==(-1 if q else 1):
-    if e is not None and b[e]=='.':s.append(([i,e],apply(b,[i,e])))
- return sorted(j or s,key=rank)
-def ev(b,q):
- v=nb=nw=0
- for i,z in enumerate(b):
-  if z=='.':continue
-  black=z.lower()=='b';king=z.isupper();n=150 if king else 100
-  if not king:n+=5*(Y[i] if black else 7-Y[i])
-  n+=8*(3-abs(3.5-X[i]));n+=5 if X[i] in (0,7) else 0
-  v+=n if black else -n
-  if z.lower()=='b':nb+=1
-  else:nw+=1
- d=nb-nw;v+=d*abs(d)*3
- return v if not q else -v
-def neg(b,q,d,a=-99999,z=99999):
- global N
- if N>=LIMIT:raise Stop
- N+=1;k=(b,q,d);aa=a;t=T.get(k)
- if t:
-  v,f=t
-  if not f:return v
-  if f==1:a=max(a,v)
-  else:z=min(z,v)
-  if a>=z:return v
- ms=moves(b,q)
- if not ms:return -30000
- if d<=0:
-  if not capture(ms[0][0]):return ev(b,q)
-  best=-99999
-  for p,n in ms:
-   v=-neg(n,1-q,0,-z,-a);best=max(best,v);a=max(a,v)
-   if a>=z:break
-  T[k]=(best,1 if best>=z else 2 if best<=aa else 0);return best
- best=-99999
- for p,n in ms:
-  v=-neg(n,1-q,d-1,-z,-a)
-  if v>best:best=v
-  if v>a:a=v
-  if a>=z:break
- T[k]=(best,1 if best>=z else 2 if best<=aa else 0);return best
-def root(b,q,depth,order):
- a=-99999;best=None;bv=-99999
- for s,p,n in order:
-  v=-neg(n,1-q,depth-1,-99999,-a)
-  if v>bv:bv=v;best=s
-  a=max(a,v)
- return best,bv
-def choose(g):
- global T,N
- b=g['position'].split()[0];q=g['position'].split()[1]=='w';lm=g['legal_moves']
- if len(lm)==1:return lm[0]
- z=[]
- for s in lm:
-  p=path(s);z.append((s,p,apply(b,p)))
- z.sort(key=lambda x:rank((x[1],x[2])))
- best=z[0][0];T={};N=0
- for d in range(1,10):
-  order=sorted(z,key=lambda x:(x[0]!=best,rank((x[1],x[2]))))
-  try:
-   bm,_=root(b,q,d,order);best=bm
-  except Stop:break
- return best
-while 1:
- g=req('/game',{})
- if g['status']=='done':break
- while g['status']=='your_move':g=req('/move',{'game':g['game'],'move':choose(g)})
+#coding:l1
+import lzma;exec(lzma.decompress('\0@\0\x0089\0\0\0\0\0\0\x004œ%Å¯^´ÌñŸ¥vI/úğŸK]V’^‹`q&–6:ÕI~_ÉÓ¡7+,B×ÇÀ6YìT¶Ò%´‘X”…»æğ…‘Ğ]%é—®ZÇµ#4@<\0,“™ ‚ 3ÿ´öFdUÃ6Zè›QÁ1x¤«ÅÇJÔz~¼~*F’Jß³Õú5o¯[2à4@ŠÂÓxem@¾€ø§t»$ G ã~#ºÛÖqDTp†~¬ó¼Gÿ»\\¢»,Å1lù´}d_>ì3„1}n®`xiğ³È\0é\0¡x—>4DKî)ì	ké3C~^Ï ”[*.âÏMÈ"(@SUø/ä4G»óúĞMÉ\'-u5ºÌ¬ŒäğÁO¹ü(³³` F¹Å4ÅQéC$Ş|M9æáVqæW¥z+Re5 m[J-ÃŸN„Óá5^É‘Î¸iäjÅYB¢› ïFjæ‹IÇ,µû$ùô\0¢rÀGNêı‘ªnÿ§æTˆUÀ¥†Oo.N¼X“´ÿ¤1ÿ0]}^H…6ÎMº¼ö)ºÂÛ§Ü=1j(T\0;€ –.—3l÷¬´¸vÔëMkà\'J¿·İZnÍwdÌ‡j;­C Ã™ù‚´¤¯yÙKLº¸Â¨Cæ)„0Ÿww…äaÌû\rµ°ûLIÑ%ÁcéhXMØ:¦ûõ¸õÖO²vœ°Ü!êü»‡)Ù|CŸûj¸›!rpã€Ä¹7rĞBTäGztĞ7èRr	+òª‡Û‡«‚eùì´qŠíı‰Z³:ïµOLŞ–v{£”G)€Kó{§º­!ÓÜÄSgôaôƒj‰Ÿé#ÜÊ ü˜ãiü\nŠ–Å}x©`–í†Ù”¾jäP*Hóùh,e[-À£M2#sÖ1Q¼‚¿Ø	ï˜M—ÕtHŒ×7_¼0S-œ>ñ JÌ‹©v.†¥ÒçÆE˜E\'*ïÖúÜêƒF„uÒ³ğ³øé¬@Ç:Ÿ*í˜dÆÉûŸ|ÂÿÿjxñPy>Ó4}VÛCÄ#ó¶‰aAãHøDs¨­v²2»‰ïuˆïëK¬³ûä‚Ñœ¥<2Š¶|x«:³Æºø:m¯f\0ŸÃuauñÍÊß¡¸—e¸;ËÈ2s›­h#k—¶ŸÙìÿƒBvúàöe®½ì4¼dŸCƒ´í{löç0¼®.#~µr-ÜìUõ	5QŸÛe)gdka£êê¥(0b$65W”ÊUÍğõ#fô5ó™(ê¼¸ıB! –KC)÷ıS]f»‡7"\\¥´a¯9ùí‘¨7ŸúÁ¾·™Ö{Á–˜ÃÈï‹êßN_A@Œ&@ùPDÁ!£ÌOüıäÌrÎß¯/ÿgoáŒU0+{E›İ”ç®]‰¨(ü-D,-æ¸†‹X9Ø«k†Ê.êµä\nwC÷åFÈh©8g%¨óëÃŒ¦ÚÖ>Š#X¸>ê GÖ¶`\'’ªôÕxÛÙ‚e±r¹ªH£ê	ñ	Kêš7F7·bŒñ•T ÿ %Ä½Î»=†C‰öa	¾mt*å¯RÅêòÕmıIÑieáEP§\'íÙÉ&š)Ø@~ìç5Ì#©O:ß¢ª€ÁV‹‚ö±IÄ|JÊÆº¹¼ËHÚ~ûØF±8KEÅ‹B©Ïg‡#hQÂÇ„œxDq¤ôÚ(T•ĞtCxKUŞèş¢±vrˆ5\rfÌû_|ÕÚØyB¡¡Ñ#\0åü€„<î”î}¼IÇµT”ó›µ´¦K[\r‰g%ÕÀnxÇà¬!ã¯U	,3ã÷¥„ƒu’}İ3¸×n×³`\r=•1,;6&7=ÌŞØ]WêEù£.FŸ$SØ²Xíy‚f…iZQ©Ú„‹?¨A£é —¹€öjê†ª	İ“Îî××</Ç«:"± /õÎpÃê¤§öYÚmÇ¯Î¢P„¥a\\JşÂPïUª«~uî1›25­§¦WÙİu‡ô"d,p¿’Ïyp°V\0N¶ÍáPT%iB€É\'œPJı^¬ÛóÆ(‘‘ zZÙzÛ!¬Ê"¿z4°>ƒ›,;%ûäò‹ñşãÁ(©¸ÑéÔÊ[‚Ó,!qƒŸy‹ôöóüH©2WÀMÇñLĞ%g¨AÇqÌNÈmo¿s§”ªµı†p{v;@ûêÕs°Ü$Äá‚¡gPİÑuÕ6ğé—2û‰ìú²ÕKZ]\n£s%hÙå’\r+òí7O/VHËô8MàÃÃtÔÂõ]ÚYK»«íxÔ‹îĞ[\0>÷&"ËŠez;ã\x006Öi††jìØrî9¿S–É¯.4€º²a¸ôËSz¯X]¶¦šŒœ´æ£uxÜZ¦[4\n–Ë˜×U¦ªn7‰ğ‚MÆxsgµ„\nŞ%»Öœ½³Öm`Šû×QÔóºêJ¢[&ßD÷Y@çt›i™õÛ|ŠQàÙºñ*Ë,GCÓÃs³ŞÍÇTHšO‡Î¹«ãÇ÷ğŒ5„\nô±¶7ÇşîI’×š€•Ù<ü3c>xU×?êEÍt€0©¨6z¢ßÈ§>w÷[Dé$v`)¶ı§³wËÒ‡Tm¸·ÀŞE4%–¹p7…–üÂfIRŠÛÌ±S¬RÊ·ÌÊŒâıJCçO0(í³Ä§œåß€¼¦ÓqdFx[#º4¢İèº„œÊz÷Ô€ğ(,`RJæ|ßv€–ß>AÅŒØĞ¶ò‰½ñ˜p…µæ¨šŞ:şÙ;>=Ó¦E.<``ïÖ\0Xûàaó¤_}FxÛÃ‘dÃ\\óı‹íw–2ŸKîC.ÆVıåJ‚zşL`j¥ê§ƒ öaÊ”ëŞOÙ#èÃB·ª5.9³`œõTÃYÒÛUÃá?^\\¢¾ÌÑšd“‘HîñC6 Ë6ïe0<LÃ=@EiK<€kS\'ÖWKÎàeEHÁmİßÕåßÀpI…5MO†!^%*?!úT”¸nèÇÆÁ¡)3E:b“ÊGuNVBŠ$òğ¯2j\nïd`ï=O\r²Q\0ù°”ÕOBódË‰7f¤\n\\GFİ"ôaVdJKè|\'ŠL¯€Pô`¹—¹ê€‚HÚÑûè#D–«åİâêõ\r­)Ê.7½Y¨ƒÈÚjT2d‰6—ûŠª¤êD­?Z	T¶¯Şnê,êfÓkd“(§ÊrÑòÓş[ç[XL­vTï¿‚İ×ør-ÅQQ[ï¶NívMÁKög¸ß>€ŸËK£Ÿ­í»&Jß-‡{ñot‹¸‡JäKß»pYØz-ÆÖI—Äô¨D”ÉÔñüâŒ‘”<rê$kÔ\næ Ù+™0pg÷0UŞAUšùW /7ñ“„gàD¹Ü¥ì:s·ıòñüR+F±=*ÖRÚEÎúN;ÜÄ{\'`/š%±,½(Qsã%_ê‡şYF­9£Ñzô=‚åP°Ûğ`qÙŞæ$gC\'Í:’E¶f@¦2!iÄ_jâ•Óº4+†#xHà/ñÃhéµ¹¸*Í$7Y-’Cå«=û>‰g1£Ü1a!ºq`n²)LÌ›…á¿ãŞz›¨­sÒËåüØ´Š¾‚mƒÒ€A·ûıÂ£‡Cİs~–dƒÿ§6ríÅ´¿£ßıÂ´­!Ç£ÿò“&	İs(!n>¹;»ƒÿ¯µ ¸}—Uè5‘°…ß½³—È,IùùÙFÂ ı°áœ>ã1‹{Í»<£PƒúE*H‹µ>tçY³óü“Ob9=ä²óø´ Çn÷”"2@^	ş)ĞÌ?ÜLÒ·÷$tîSÆsBÖ!ÀéFÊLl(sŞv’øk3åÂ~«„=J†ÁZ¦®Açd`^Ñw’tğşĞ—Ğ“q{„Éazú7ºÛ´n”A\\Ëkì."C?Œfñ#ë$v4~¦6öË¢ŒsA÷LD¯úÜB,êñ^¥½/ZE¥ù.Å_¨Ó{Àõº<Õ¹‰§Şˆ,©»÷û¥ŞÑFÉ?ÍMD¸¤uÚëQªzÃêşlK‘	õyšô×Ü×Ö©×ª…aNPHíFëA3ÈÒıßÊO­à¨zš]<Œ— ½Ùªì¬:„T¦È½ÔB*såÚ‡g´½‰µòÃÑÁd»2,AŸ¢<šI2	xËvÏåñÉû3LFNw…uY©ºér4ls9/`àù—1´57ÿ „«®¸wÿ±Ldônxî®¥XYláIsÄ¤OÅxõ)ã\rw+¬	Å\\F§óÎRã*–u§‡ã/•şåX—ÿ6n{Hq”OöãEzú—Ş›‰®}N¶ùâÃ¤ÒÌY¶{ÏÎñ\rs`ˆzŠ1–yrsH/µ9gCÔ´˜ÿ¨†ÉœÂ†Ï&ÓéÃN1^í9‡v0£¸Ø¡oå,Sš+Ü¸¨#1Âã_”9ª³#!!D?‡y’„§¢*uäX\0òBÎnct¸v³ÚY<iGD$¥¶$Ûê}Ë°mÕq“®¥L#2ÌGt8n ú‡-¯¨d~ %ŞKúñÍŸæÜíJj¹¡­ İUN)Ş¾Í\0/¨m7šs-FÉåg.ƒö£Şğ’6éHûc¥\0ë¬2›´l!4(;-Ÿq,Üu˜sÁV7±“œÜ¢\r½@ˆ¸EWş…–ì®£ySmdMyÌˆ`½ŠY¯Ä¬š¯-É0kì,ËÁVÎ9yıÉìV¹*¿ dË¾-‰|#øœšB8„_ÏÊÊu?êøp{æ&½‡™4œîvŸİ7¬G ùX¡ÿS®Ø¿ÍK?Qñİ@Z³\'õ\r‡gZ†§‹#¹^ègN7´g·n›„+ß" ˜9`zE?tXºi\0¯½Ó³[|£OÀ›’"ÈÅ-üğ›^GE V^({ª6¹îY\'9)RÍ‘Í ’@Ëx›è°o9t¸‚Ba€%P=ªx<ÍÿCHÎv…˜ßÜGIt[ë&oÒ>_«ä1ò¡—Ö*pä~º±¡×ÇN§IÎ7@Ğ_ân—'.encode('l1')))
